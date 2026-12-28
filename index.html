@@ -1,0 +1,23 @@
+<title>Colour Atlas</title>
+<meta name="claude:search" content="Colour Atlas is a colour palette library. Search and filter Sanzo Wada, Cynthia Brewer and original palettes, copy HEX, RGB and HSL values, save favourites, and export palettes as PNG, JSON or CSS. Works on phones and desktops.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<link rel="stylesheet" href="styles.css">
+<header><div class="wrap">
+ <a class="brand" href="#home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Colour Atlas</a>
+ <nav aria-label="Main"><a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></a><a href="#library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 4h4v16h-4z"/></svg><span>Palettes</span></a><a href="#tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Tools</span></a><a href="#studio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H3zM8 21h8M12 17v4"/></svg><span>Studio</span></a><a href="#saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20S4 15 4 9.5A4.2 4.2 0 0112 7a4.2 4.2 0 018 2.5C20 15 12 20 12 20z"/></svg><span>Saved</span></a></nav>
+ <button class="btn icon" id="theme" type="button" aria-label="Switch light or dark theme" title="Light or dark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 010 16z" class="fill"/></svg></button>
+</div></header>
+<main class="wrap" id="app"></main>
+<footer><div class="wrap">
+ <p><b>Colour Atlas</b>. A world of colour, one palette at a time.</p>
+ <p>Includes combinations from Sanzo Wada's A Dictionary of Colour Combinations, and color specifications and designs developed by <a href="https://colorbrewer.org/">Cynthia Brewer</a>. Other built-in palettes are Colour Atlas originals. <a href="THIRD-PARTY-LICENSES.txt">Licences</a>. Colour names are the closest match and are approximate. Saved palettes stay in this browser.</p>
+ <p><a href="#library">Browse palettes</a> · <a href="#saved">Saved</a> · <a href="#tools">Tools</a> · <a href="#manage">Data manager</a></p>
+</div></footer>
+<dialog id="dlg" aria-label="Details"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="data.js"></script>
+<script src="experts.js"></script>
+<script src="app.js"></script>
+<script src="tools.js"></script>
+<script src="studio.js"></script>
