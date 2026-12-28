@@ -36,7 +36,7 @@ function explorer(app){
   ...['complementary','analogous','triadic','split','mono'].map(k=>[RULES[k][0],harmony(k,exc,k==='complementary'?2:k==='mono'?5:3)])];
  const found=P.map(p=>[Math.min(...p.colors.map(c=>dE(c,exc))),p]).filter(x=>x[0]<18).sort((a,b)=>a[0]-b[0]).slice(0,8).map(x=>x[1]);
  app.innerHTML=title('Colour explorer','Pick a colour or type a HEX value.')+`<div class="row"><input type="color" id="exp" value="${exc.toLowerCase()}" aria-label="Pick a colour"><label>HEX<input type="text" id="exh" value="${exc}" maxlength="7"></label><button type="button" class="btn" data-rand="colour">Random colour</button></div>
- <div class="two" style="margin-top:18px"><div class="col"><div class="chip" style="background:${exc};height:150px"></div><div class="t"><h3>${cname(exc)}</h3>${vals(exc)}</div></div>
+ <div class="two" style="margin-top:18px"><div class="col"><button type="button" class="chip" style="background:${exc};height:150px" data-color="${exc}" aria-label="Details of ${exc}"></button><div class="t"><h3>${cname(exc)}</h3>${vals(exc)}</div></div>
  <div style="display:grid;gap:16px;min-width:0">${sets.map(([n,c])=>`<div><div class="head" style="margin-bottom:6px"><h3>${n}</h3><a href="#lab" data-lab="${c.join()}" data-name="${n}">Open in lab</a></div>${strip(c)}</div>`).join('')}</div></div>`
  +sec('Palettes with this colour or close to it',found.length?grid(found):'<p class="empty">No palette in the library is close to this colour yet.</p>');
 }
@@ -60,7 +60,7 @@ function lab_(app){
 }
 function labAction(a){
  if(a==='gen')change(()=>{const locked=L.locks.map(i=>L.colors[i]),fresh=harmony(L.rule,locked[0],L.colors.length);
-  let j=locked.length&&L.rule!=='random'?1:0;L.colors=L.colors.map((c,i)=>L.locks.includes(i)?c:fresh[j++%fresh.length])});
+  let j=locked.length&&L.rule!=='random'?1:0;L.colors=L.colors.map((c,i)=>L.locks.includes(i)?c:fresh[j++%fresh.length])}),fade([...document.querySelectorAll('.lab .col')].filter((_,i)=>!L.locks.includes(i)));
  else if(a==='undo'&&past.length){future.push(snap());L=JSON.parse(past.pop());store.set('lab',L);render(true)}
  else if(a==='redo'&&future.length){past.push(snap());L=JSON.parse(future.pop());store.set('lab',L);render(true)}
  else if(a==='add')change(()=>{const[h,s,l]=hsl(L.colors.at(-1));L.colors.push(hex(h+40,s,l));sel=L.colors.length-1});
@@ -142,7 +142,7 @@ function manage(app){
  <div class="panel"><h3>Import JSON or CSV</h3><input type="file" id="imp" accept=".json,.csv,text/csv,application/json" aria-label="Import file"><p class="mute">CSV columns: name, colors (separated by spaces), categories, tags, description, source, licence. Only import palettes you have permission to use.</p></div>
  ${review.length?sec('Review before adding',`<div class="scroll"><table><tr><th>Row</th><th>Name</th><th>Colours</th><th>Licence</th><th>Status</th></tr>${review.map(r=>`<tr><td>${r.row}</td><td>${esc(r.name)}</td><td><span style="display:flex;width:120px;height:20px">${r.colors.filter(Boolean).map(c=>`<i style="flex:1;background:${c}"></i>`).join('')}</span></td><td>${esc(r.licence)}</td><td>${r.error?`<span class="fail">${r.error}</span>`:'<span class="pass">Ready</span>'}</td></tr>`).join('')}</table></div><div class="acts"><button type="button" class="btn main" data-approve${ok.length?'':' disabled'}>Add ${ok.length} palette${ok.length===1?'':'s'}</button><button type="button" class="btn" data-discard>Discard</button></div>`):''}
  ${sec('Your palettes',mine.length?`<div class="scroll"><table>${mine.map(p=>`<tr><td>${esc(p.name)}</td><td>${p.colors.length} colours</td><td><button type="button" class="btn" data-edit="${p.id}">Edit</button> <button type="button" class="btn" data-remove="${p.id}">Delete</button></td></tr>`).join('')}</table></div>`:'<p class="empty">No palettes added yet. Save one in the <a href="#lab">lab</a> or import a file.</p>')}
- ${sec('Featured on the home page',`<p class="mute" style="margin-bottom:10px">Choose up to 8. With none chosen, the default four show.</p><div class="row"><label>Palette<select id="featsel">${palOptions()}</select></label><button type="button" class="btn" data-feat="">Feature it</button></div><div class="chips" style="margin-top:10px">${byIds(feat).map(p=>`<button type="button" class="btn" data-feat="${p.id}">${esc(p.name)} ✕</button>`).join('')}</div>`)}
+ ${sec('Featured on the home page',`<p class="mute" style="margin-bottom:10px">Choose up to 8. With none chosen, random ones show.</p><div class="row"><label>Palette<select id="featsel">${palOptions()}</select></label><button type="button" class="btn" data-feat="">Feature it</button></div><div class="chips" style="margin-top:10px">${byIds(feat).map(p=>`<button type="button" class="btn" data-feat="${p.id}">${esc(p.name)} ✕</button>`).join('')}</div>`)}
  ${sec('Export',`<button type="button" class="btn" data-exportdb>Export all ${P.length} palettes as JSON</button>`)}`;
 }
 function editDialog(id){const m=store.get('mine',[]).find(x=>x.id===id);if(!m)return;

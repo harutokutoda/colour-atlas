@@ -211,3 +211,35 @@ footer{margin-top:20px}
  #toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
 .btn.icon{padding:0;width:42px;flex:none}
 .cta .btn{white-space:nowrap;padding:0 18px}
+/* convenience */
+.col .chip{display:block;width:100%;border:0;padding:0}
+.count{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;min-height:42px}
+.sw.pick{height:120px;border-radius:var(--r-s);overflow:hidden}
+/* finishing */
+.big.wide button{writing-mode:horizontal-tb;font:600 .82rem var(--sans);padding:14px 2px}
+.acts.top .btn{flex:1 0 auto;white-space:nowrap;padding:0 16px}
+.acts.top .fav{flex:0 0 46px;padding:0}
+@media (max-width:760px){.head .acts.top{width:100%}.big.wide button{font-size:.72rem}}
+@media (min-width:1000px){#app .tiles{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.row>label:has(input[type=file]){flex:1 1 100%}
+/* gentle motion */
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.97)}}
+@keyframes show{from{opacity:0}}
+@keyframes rise{from{opacity:0;transform:translate(-50%,8px)}}
+dialog[open]{animation:pop .2s ease-out}
+dialog[open]::backdrop{animation:show .2s ease-out}
+#toast{animation:rise .2s ease-out}
+.stage svg{animation:show .25s ease-out}
+@media (max-width:760px){.filters.open{animation:pop .2s ease-out}}
+.fav[aria-pressed=true]{animation:beat .3s ease-out}
+@keyframes beat{50%{transform:scale(1.18)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+/* colour bars rise one after another on the home and palette pages */
+@keyframes grow{from{transform:scaleY(0)}}
+.plate .bands button,.big button{transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.7,.3,1) backwards}
+:is(.plate .bands,.big) button:nth-child(2){animation-delay:.08s}
+:is(.plate .bands,.big) button:nth-child(3){animation-delay:.16s}
+:is(.plate .bands,.big) button:nth-child(4){animation-delay:.24s}
+:is(.plate .bands,.big) button:nth-child(5){animation-delay:.32s}
+:is(.plate .bands,.big) button:nth-child(n+6){animation-delay:.4s}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}

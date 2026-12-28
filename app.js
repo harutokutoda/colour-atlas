@@ -55,19 +55,26 @@ const card=p=>`<article class="pal"><div class="sw">${swatches(p)}</div><div cla
 const grid=l=>`<div class="grid">${l.map(card).join('')}</div>`;
 const sec=(title,body,link)=>`<section><div class="head"><h2>${title}</h2>${link||''}</div>${body}</section>`;
 
+// random picks for the home page: new on each load, Home tap or Shuffle; kept when you press Back
+let homePick=null;
+const sample=(list,n)=>{const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)};
+function deal(){const by=g=>P.filter(p=>p.group===g);
+ const wada=sample(by('Sanzo Wada').filter(p=>p.colors.length>2),8);
+ homePick={hero:wada[0],featured:sample([...wada.slice(1),...sample(by('Cynthia Brewer').filter(p=>p.colors.length<=8),1)],8),originals:sample(by('Colour Atlas'),4)}}
 function home(){
- const day=Math.floor(Date.now()/864e5),pool=P.filter(p=>p.group==='Sanzo Wada'&&p.colors.length>2),hero=pool[day%pool.length];
+ if(!homePick)deal();
+ const hero=homePick.hero;
  const popular=P.filter(p=>views[p.id]).sort((a,b)=>views[b.id]-views[a.id]).slice(0,4);
- const picks=store.get('featured',[]);const featured=(picks.length?picks:['wada-'+(241+day%4*3),'wada-'+(273+day%4*3),'wada-'+(305+day%4*3),'brewer-spectral-5']).map(id=>P.find(p=>p.id===id)).filter(Boolean).slice(0,8);
+ const picks=store.get('featured',[]).map(id=>P.find(p=>p.id===id)).filter(Boolean),featured=picks.length?picks.slice(0,8):homePick.featured;
  const chips=(list,key,dot)=>`<div class="chips">${list.map(x=>`<a href="#library" data-set="${key}:${esc(x)}">${dot?`<i class="dot" style="background:${FAM[x]}"></i>`:''}${esc(x)}</a>`).join('')}</div>`;
  return`<div class="hero"><div><h1>A world of colour, <em>one palette</em> at a time.</h1>
  <p>${P.length} palettes to search, save and export, including combinations by Sanzo Wada and Cynthia Brewer.</p>
  <form class="search" id="hsearch"><input type="search" id="hq" placeholder="Try “teal”, “cosy” or #E76F51" aria-label="Search palettes"><button class="btn">Search</button></form>
- <div class="cta"><a class="btn main" href="#library" data-set="reset:">Explore palettes</a><a class="btn" href="#random">Surprise me</a></div></div><figure class="plate"><div class="bands">${swatches(hero)}</div><figcaption><span>Today's plate</span><a href="#p-${hero.id}">${hero.name} →</a></figcaption></figure></div>`
- +sec('Recommended: made by experts',grid(featured),'<a href="#library" data-set="src:Sanzo Wada">All Wada combinations</a>')
+ <div class="cta"><a class="btn main" href="#library" data-set="reset:">Explore palettes</a><a class="btn" href="#random">Surprise me</a></div></div><figure class="plate"><div class="bands">${swatches(hero)}</div><figcaption><span>Random pick</span><a href="#p-${hero.id}">${hero.name} →</a></figcaption></figure></div>`
+ +sec('Recommended: made by experts',grid(featured),'<div class="acts"><button type="button" class="btn" data-shuffle>Shuffle</button><a class="btn" href="#library" data-set="reset:">See all</a></div>')
  +sec('Colour tools',toolCards(),'<a href="#tools">All tools</a>')
  +sec('Popular on this device',popular.length?grid(popular):'<p class="empty">Open a few palettes and the ones you visit most will appear here.</p>')
- +sec('Colour Atlas originals',grid(P.filter(p=>p.group==='Colour Atlas').slice(-4).reverse()),'<a href="#library" data-set="reset:">See all</a>')
+ +sec('Colour Atlas originals',grid(homePick.originals),'<a href="#library" data-set="reset:">See all</a>')
  +sec('Explore by colour',`<div class="famgrid">${Object.keys(FAM).map(f=>`<a href="#library" data-set="fam:${f}"><i style="background:${FAM[f]}"></i>${f}</a>`).join('')}</div>`)
  +sec('Explore by mood',chips(MOODS,'mood'))
  +sec('Explore by category',chips(CATS,'cat'))
@@ -124,13 +131,17 @@ function active(){const on=Object.keys(LABELS).filter(k=>F[k]);
  const n=on.filter(k=>k!=='q').length+F.all.length+F.any.length+F.none.length;$('#ftoggle').textContent=n?`Filters (${n})`:'Filters'}
 // expert-made first; four and three colour Wada sets lead because they suit most designs
 const rank=p=>p.group==='Sanzo Wada'?(p.colors.length===4?0:p.colors.length===3?1:2):p.group==='Cynthia Brewer'?3:p.group==='Yours'?4:5;
+let shown=[],rolled='';
+function roll(){const pool=shown.filter(p=>p.id!==rolled),p=(pool.length?pool:shown)[Math.random()*(pool.length||shown.length)|0];if(!p)return;rolled=p.id;
+ open(`<p class="mute">Picked from ${shown.length} palettes</p><h3 style="margin:2px 0 10px">${esc(p.name)}</h3><div class="sw pick">${swatches(p)}</div><p class="mute" style="margin-top:8px">${p.colors.join(' · ')}</p><div class="acts">${favBtn(p)}<button type="button" class="btn" data-roll>Pick again</button><a class="btn main" href="#p-${p.id}">View</a></div>`)}
 function results(){
  active();
  let l=(F.sort==='rand'?(order.length===P.length?order:reshuffle()):[...P]).filter(match);
  if(F.sort==='rec')l.sort((a,b)=>rank(a)-rank(b));if(F.sort==='new')l.reverse();if(F.sort==='az')l.sort((a,b)=>a.name.localeCompare(b.name));
  if(F.sort==='saved')l.sort((a,b)=>favs.has(b.id)-favs.has(a.id));if(F.sort==='views')l.sort((a,b)=>(views[b.id]||0)-(views[a.id]||0));
- $('#results').innerHTML=`<p class="mute" role="status" style="margin-bottom:12px">${l.length} palette${l.length===1?'':'s'}</p>`+(l.length?grid(l.slice(0,F.limit)):'<p class="empty">No palettes match. Clear a filter or try another word.</p>')
+ const changed=l.map(p=>p.id).join()!==shown.map(p=>p.id).join();shown=l;$('#results').innerHTML=`<div class="count"><p class="mute" role="status">${l.length} palette${l.length===1?'':'s'}</p>${l.length>1?'<button type="button" class="btn main" data-roll>🎲 Random pick</button>':''}</div>`+(l.length?grid(l.slice(0,F.limit)):'<p class="empty">No palettes match. Clear a filter or try another word.</p>')
   +(l.length>F.limit?'<p style="text-align:center;margin-top:22px"><button type="button" class="btn" id="more">Show more</button></p>':'');
+ if(changed)fade($('#results').querySelectorAll('.pal'),25);
 }
 
 function dist(a,b){const x=a.colors.map(lab),y=b.colors.map(lab);const d=(u,v)=>u.reduce((s,c)=>s+Math.min(...v.map(e=>Math.hypot(c[0]-e[0],c[1]-e[1],c[2]-e[2]))),0)/u.length;return d(x,y)+d(y,x)}
@@ -159,10 +170,10 @@ function stepper(p){if(!p.n)return'';const at=i=>P[(i+P.length)%P.length],i=P.in
 function detail(p){
  const related=P.filter(x=>x!==p).sort((a,b)=>dist(p,a)-dist(p,b)).slice(0,4);
  return`<p><a href="#library">← All palettes</a></p>
- <div class="head" style="margin-top:16px"><div><p class="mute">Plate ${String(p.n).padStart(3,'0')} · ${p.colors.length} colours</p><h1>${esc(p.name)}</h1><p style="margin-top:8px">${esc(p.description)}</p></div><div class="acts">${favBtn(p,'btn fav')}<button type="button" class="btn" data-collect="${p.id}">Add to collection</button><a class="btn" href="#lab" data-lab="${p.colors.join()}" data-name="${esc(p.name)}">Customise</a><button type="button" class="btn" data-compare="${p.id}">Compare</button><a class="btn" href="#studio" data-studio="${p.id}">Preview</a></div></div>
- <div class="big">${p.colors.map(c=>`<button type="button" style="background:${c};color:${ink(c)}" data-color="${c}">${c}</button>`).join('')}</div>
- <div class="rows">${p.colors.map((c,i)=>`<div class="col"><div class="chip" style="background:${c}"></div><div class="t"><h3>${esc(p.names?.[i]||cname(c))}</h3>${vals(c)}</div></div>`).join('')}</div>
- <p class="mute" style="margin-top:16px">${esc(p.categories.join(' · '))}<br>Tags: ${esc(p.tags.join(', '))}<br>Source: ${esc(p.source)}. Licence: ${esc(p.licence)}.</p>
+ <div class="head" style="margin-top:16px"><div><p class="mute">${esc(p.group)} · ${p.colors.length} colours</p><h1>${esc(p.name)}</h1><p style="margin-top:8px">${esc(p.description)}</p></div><div class="acts top">${favBtn(p,'btn fav')}<button type="button" class="btn" data-collect="${p.id}">Add to collection</button><a class="btn" href="#lab" data-lab="${p.colors.join()}" data-name="${esc(p.name)}">Customise</a><button type="button" class="btn" data-compare="${p.id}">Compare</button><a class="btn" href="#studio" data-studio="${p.id}">Preview</a></div></div>
+ <div class="big${p.colors.length<=5?' wide':''}">${p.colors.map(c=>`<button type="button" style="background:${c};color:${ink(c)}" data-color="${c}">${c}</button>`).join('')}</div>
+ <div class="rows">${p.colors.map((c,i)=>`<div class="col"><button type="button" class="chip" style="background:${c}" data-color="${c}" aria-label="Details of ${c}"></button><div class="t"><h3>${esc(p.names?.[i]||cname(c))}</h3>${vals(c)}</div></div>`).join('')}</div>
+ <p class="mute" style="margin-top:16px">${esc(p.categories.join(' · '))}<br>Tags: ${esc(p.tags.join(', '))}<br>Source: ${esc(p.source.replace(/\.$/,''))}. Licence: ${esc(p.licence)}.</p>
  ${sec('Readable text pairs',pairs(p))}
  ${sec('Export',`<div class="acts" style="flex-wrap:wrap;margin:0 0 12px">${Object.entries(FORMATS).map(([k,v])=>`<button type="button" class="btn${k===fmt?' main':''}" data-fmt="${k}">${v[0]}</button>`).join('')}</div>
  <pre>${esc(FORMATS[fmt][1](p))}</pre><div class="acts" style="flex-wrap:wrap"><button type="button" class="btn" data-copy="${esc(FORMATS[fmt][1](p))}">Copy output</button><button type="button" class="btn" data-file="${p.id}">Save file</button><button type="button" class="btn" data-png="${p.id}">Save PNG card</button></div>
@@ -178,6 +189,9 @@ async function save(filename,data,fallback){
  try{await dl.save({filename,data});toast('Saved')}catch(e){if(e?.code!=='declined')fallback()}
 }
 
+// small entrance animation; skipped for people who prefer reduced motion
+function fade(els,step=35){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ [...els].slice(0,12).forEach((el,i)=>el.animate?.([{opacity:0,transform:'translateY(22px)'},{opacity:1,transform:'none'}],{duration:450,delay:Math.min(i,8)*step*2,easing:'cubic-bezier(.2,.7,.3,1)',fill:'backwards'}))}
 let current='';const places={};
 function render(keep){
  const h=location.hash.slice(1)||'home';
@@ -194,10 +208,14 @@ function render(keep){
  const tab=['explorer','lab','contrast','compare'].includes(h)?'tools':h==='manage'?'saved':p?'library':h;
  document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  scrollTo(0,keep?y:(h==='library'||h==='saved')?places[h]||0:0);
+ if(!keep)fade(app.children);
 }
 document.addEventListener('click',e=>{
  const t=e.target.closest('button,a');if(!t)return;const d=t.dataset;if(toolClick(t,d,e))return;
  if(d.set!==undefined){const[k,v]=d.set.split(':');resetF();if(k!=='reset')F[k]=v;if(current==='library'){e.preventDefault();render(true)}return}
+ // on the home page, tapping a palette's colours opens the palette itself
+ const box=current==='home'&&d.color&&t.closest('.pal,.plate');
+ if(box){location.hash=(box.querySelector('h3 a')||box.querySelector('figcaption a')).getAttribute('href');return}
  if(d.copy!==undefined)copy(d.copy);
  else if(d.color){open(`<div style="height:110px;border-radius:6px;background:${d.color};margin-bottom:10px"></div><h3>${cname(d.color)}</h3>${vals(d.color)}<div class="acts"><button type="button" class="btn" data-explore="${d.color}">Shades and matches</button><button type="button" class="btn" data-check="${d.color}">Check contrast</button></div>`)}
  else if(d.fav){favs.has(d.fav)?favs.delete(d.fav):favs.add(d.fav);store.set('favs',[...favs]);toast(favs.has(d.fav)?'Saved':'Removed');
@@ -210,6 +228,9 @@ document.addEventListener('click',e=>{
  else if(t.id==='ftoggle')$('#filters').classList.toggle('open');
  else if(d.addhex)addRule(d.addhex,$('#hex-'+d.addhex).value.toUpperCase());
  else if(d.unpick){const[k,i]=d.unpick.split(':');F[k]=F[k].filter((_,j)=>j!==+i);F.limit=24;$('#rule-'+k).innerHTML=ruleChips(k);results()}
+ else if(t.hasAttribute('data-roll')){const again=$('#dlg').open;roll();if(again)fade($('#dlg').querySelectorAll('h3,.sw'),0)}
+ else if(t.hasAttribute('data-shuffle')){deal();render(true);fade($('#app').querySelectorAll('.plate,.pal'))}
+ else if(t.getAttribute('href')==='#home'){homePick=null;if(current==='home'){e.preventDefault();render()}}
  else if(d.unset){F[d.unset]='';F.limit=24;render(true)}
  else if(d.close!==undefined)$('#dlg').close();
 });
@@ -219,6 +240,12 @@ document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='hsea
 $('#theme').onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark';store.set('theme',r.dataset.theme)};
 const th=store.get('theme',null);if(th)document.documentElement.dataset.theme=th;
 addEventListener('hashchange',()=>render());
+// tap outside to close: popups, and the filter panel on phones
+let downOutside=false;
+const outside=e=>{const r=$('#dlg').getBoundingClientRect();return e.target===$('#dlg')&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};
+$('#dlg').addEventListener('pointerdown',e=>downOutside=outside(e));
+$('#dlg').addEventListener('click',e=>{if(downOutside&&outside(e))$('#dlg').close();downOutside=false});
+document.addEventListener('click',e=>{const f=$('#filters');if(f&&f.classList.contains('open')&&!e.target.closest('#filters,#ftoggle,#dlg,#active'))f.classList.remove('open')},true);
 // keyboard shortcuts: / searches, space generates in the lab
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||$('#dlg').open||e.target.closest('input,textarea,select,button,a'))return;
  if(e.key==='/'){e.preventDefault();const box=$('#q')||$('#hq');if(box)box.focus();else location.hash='library'}
